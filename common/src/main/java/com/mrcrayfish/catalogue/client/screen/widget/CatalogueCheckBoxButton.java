@@ -2,10 +2,10 @@ package com.mrcrayfish.catalogue.client.screen.widget;
 
 import com.mrcrayfish.catalogue.Constants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.resources.Identifier;
 
@@ -38,10 +38,10 @@ public class CatalogueCheckBoxButton extends AbstractButton
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTicks)
+    public void extractContents(GuiGraphicsExtractor extractor)
     {
         this.extractDefaultSprite(extractor);
-        extractor.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, this.getX(), this.getY(), this.isHoveredOrFocused() ? 14 : 0, this.isSelected() ? 14 : 0, 14, 14, 64, 64);
+        extractor.blit(GuiPipeline.TEXTURED, TEXTURE, this.getX(), this.getY(), this.isHighlighted() ? 14 : 0, this.isSelected() ? 14 : 0, 14, 14, 64, 64);
     }
 
     @Override

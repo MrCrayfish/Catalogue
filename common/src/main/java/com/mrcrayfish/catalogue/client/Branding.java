@@ -7,7 +7,8 @@ import com.mrcrayfish.catalogue.exception.InvalidBrandingImageException;
 import com.mrcrayfish.catalogue.exception.ModResourceNotFoundException;
 import com.mrcrayfish.catalogue.platform.ClientServices;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 
 import java.io.IOException;
@@ -38,10 +39,10 @@ public record Branding(String prefix, int imageWidth, int imageHeight,
         {
             image = ClientServices.PLATFORM.loadImageFromModResource(modId, resource);
             this.predicate.test(image, this); // An InvalidBrandingImageException will be thrown if anything is wrong
-            DynamicTexture texture = new DynamicTexture(() -> this.prefix, image); // TODO test
+            var texture = TextureResources.from2dImage(() -> this.prefix, image);
             Identifier id = this.override ? Utils.resource(this.prefix) :
                 Utils.resource("%s/%s".formatted(this.prefix, data.getModId()));
-            Minecraft.getInstance().getTextureManager().register(id, texture);
+            Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(texture));
             return Optional.of(new ImageInfo(id, image.getWidth(), image.getHeight(), () -> {
                 Minecraft.getInstance().getTextureManager().release(id);
             }));

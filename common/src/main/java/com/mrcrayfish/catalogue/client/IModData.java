@@ -61,7 +61,7 @@ public interface IModData
 
     void drawUpdateIcon(GuiGraphicsExtractor extractor, Update update, int x, int y);
 
-    record Update(boolean animated, String url, int texOffset, Identifier textures) {}
+    record Update(String url, Identifier sprite) {}
 
     enum Type
     {

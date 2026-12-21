@@ -7,13 +7,13 @@ import com.mrcrayfish.catalogue.client.screen.layout.BorderedLinearLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -77,7 +77,7 @@ public class DropdownMenu extends AbstractWidget
     {
         this.updatePosition(rect);
         this.items.forEach(child -> {
-            child.visible = true;
+            child.setVisible(true);
         });
         this.visible = true;
         if(this.parent == null)
@@ -89,7 +89,7 @@ public class DropdownMenu extends AbstractWidget
     public void hide()
     {
         this.items.forEach(child -> {
-            child.visible = false;
+            child.setVisible(false);
             if(child instanceof DropdownItem menu) {
                 menu.subMenu.hide();
             }
@@ -112,7 +112,7 @@ public class DropdownMenu extends AbstractWidget
     {
         this.layout.addChild(item);
         this.items.add(item);
-        item.visible = false;
+        item.setVisible(false);
     }
 
     private void deepClose()
@@ -121,7 +121,7 @@ public class DropdownMenu extends AbstractWidget
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float deltaTick)
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics)
     {
         graphics.pose().pushMatrix();
         Minecraft minecraft = Minecraft.getInstance();
@@ -129,11 +129,11 @@ public class DropdownMenu extends AbstractWidget
         graphics.fill(0, 0, window.getWidth(), window.getHeight(), 0x50000000);
         graphics.fill(this.getX(), this.getY(), this.getX() + this.getWidth(), this.getY() + this.getHeight(), 0xAA000000);
         this.items.forEach(widget -> {
-            widget.extractRenderState(graphics, mouseX, mouseY, deltaTick);
+            widget.extractRenderState(graphics);
         });
         if(this.subMenu != null)
         {
-            this.subMenu.extractRenderState(graphics, mouseX, mouseY, deltaTick);
+            this.subMenu.extractRenderState(graphics);
         }
         graphics.pose().pushMatrix();
     }
@@ -187,9 +187,9 @@ public class DropdownMenu extends AbstractWidget
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float deltaTick)
+        protected void extractWidgetRenderState(GuiGraphicsExtractor extractor)
         {
-            extractor.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITES.get(this.active, this.isHovered() || this.selected()), this.getX(), this.getY(), this.getWidth(), this.getHeight());
+            extractor.blitSprite(GuiPipeline.TEXTURED, SPRITES.get(this.active, this.isHovered() || this.selected()), this.getX(), this.getY(), this.getWidth(), this.getHeight());
 
             Font font = Minecraft.getInstance().font;
             int offset = (this.getHeight() - font.lineHeight) / 2 + 1;
@@ -233,11 +233,11 @@ public class DropdownMenu extends AbstractWidget
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float deltaTick)
+        protected void extractWidgetRenderState(GuiGraphicsExtractor extractor)
         {
-            super.extractWidgetRenderState(extractor, mouseX, mouseY, deltaTick);
+            super.extractWidgetRenderState(extractor);
             int offset = (this.getHeight() - 14) / 2;
-            extractor.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, this.getX() + this.getWidth() - 14 - offset, this.getY() + offset, this.isHoveredOrFocused() ? 14 : 0, this.holder.getValue() ? 14 : 0, 14, 14, 64, 64);
+            extractor.blit(GuiPipeline.TEXTURED, TEXTURE, this.getX() + this.getWidth() - 14 - offset, this.getY() + offset, this.isHighlighted() ? 14 : 0, this.holder.getValue() ? 14 : 0, 14, 14, 64, 64);
         }
 
         @Override
@@ -273,9 +273,9 @@ public class DropdownMenu extends AbstractWidget
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float deltaTick)
+        protected void extractWidgetRenderState(GuiGraphicsExtractor extractor)
         {
-            super.extractWidgetRenderState(extractor, mouseX, mouseY, deltaTick);
+            super.extractWidgetRenderState(extractor);
             Font font = Minecraft.getInstance().font;
             int top = this.getY() + (this.getHeight() - font.lineHeight) / 2 + 1;
             extractor.text(Minecraft.getInstance().font, ">", this.getX() + this.getWidth() - 10, top, 0xFFFFFFFF);

@@ -3,10 +3,10 @@ package com.mrcrayfish.catalogue.client.screen.widget;
 import com.mrcrayfish.catalogue.Constants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -44,7 +44,7 @@ public class CatalogueIconButton extends Button
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTicks)
+    public void extractContents(GuiGraphicsExtractor extractor)
     {
         this.extractDefaultSprite(extractor);
         Minecraft minecraft = Minecraft.getInstance();
@@ -54,7 +54,7 @@ public class CatalogueIconButton extends Button
         int iconY = this.getY() + (this.height - 10) / 2;
         float brightness = this.active ? 1.0F : 0.5F;
         //RenderSystem.setShaderColor(brightness, brightness, brightness, this.alpha);
-        extractor.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, iconX, iconY, this.u, this.v, 10, 10, 64, 64);
+        extractor.blit(GuiPipeline.TEXTURED, TEXTURE, iconX, iconY, this.u, this.v, 10, 10, 64, 64);
         //RenderSystem.setShaderColor(brightness, brightness, brightness, this.alpha);
         int textColor = (this.active ? 16777215 : 10526880) | 0xFF000000;
         extractor.text(minecraft.font, this.label, iconX + 14, iconY + 1, textColor);

@@ -2,16 +2,15 @@ package com.mrcrayfish.catalogue.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.locale.Language;
 import net.minecraft.resources.Identifier;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.VersionChecker;
 import net.neoforged.fml.loading.moddiscovery.ModInfo;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.client.gui.modlist.ModDisplayInfo;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.common.VersionChecker;
 import net.neoforged.neoforgespi.language.IModInfo;
 import org.jetbrains.annotations.Nullable;
 
@@ -142,9 +141,9 @@ public class NeoForgeModData implements IModData
     public Update getUpdate()
     {
         VersionChecker.CheckResult result = VersionChecker.getResult(this.info);
-        if(result.status().shouldDraw())
+        if(result != null && result.status().shouldDraw())
         {
-            return new Update(result.status().isAnimated(), result.url(), result.status().getSheetOffset(), VERSION_CHECK_ICONS);
+            return new Update(result.url(), Identifier.fromNamespaceAndPath(NeoForgeMod.MOD_ID, "update_indicator"));
         }
         return null;
     }
@@ -186,8 +185,7 @@ public class NeoForgeModData implements IModData
     @Override
     public void drawUpdateIcon(GuiGraphicsExtractor extractor, Update update, int x, int y)
     {
-        int vOffset = update.animated() && (System.currentTimeMillis() / 800 & 1) == 1 ? 8 : 0;
-        extractor.blit(RenderPipelines.GUI_TEXTURED, update.textures(), x, y, update.texOffset() * 8, vOffset, 8, 8, 64, 16);
+        extractor.blitSprite(GuiPipeline.TEXTURED, update.sprite(), x, y, 8, 8);
     }
 
     @Nullable

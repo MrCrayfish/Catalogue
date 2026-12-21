@@ -19,6 +19,7 @@ import com.mrcrayfish.catalogue.platform.ClientServices;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratedElementType;
@@ -30,7 +31,6 @@ import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -42,7 +42,6 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Util;
 import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.apache.commons.lang3.mutable.MutableObject;
 import org.apache.commons.lang3.tuple.Pair;
@@ -193,17 +192,17 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
                 this.selectedModData.openConfigScreen(this);
             }
         }));
-        this.configButton.visible = false;
+        this.configButton.setVisible(false);
         this.websiteButton = this.addRenderableWidget(new CatalogueIconButton(contentLeft + buttonWidth + 5, 105, 20, 0, buttonWidth, Component.translatable("catalogue.gui.website"), onPress -> {
             this.openLink(this.selectedModData.getHomepage());
         }));
-        this.websiteButton.visible = false;
+        this.websiteButton.setVisible(false);
         this.issueButton = this.addRenderableWidget(new CatalogueIconButton(contentLeft + buttonWidth + buttonWidth + 10, 105, 30, 0, buttonWidth, Component.translatable("catalogue.gui.submit_bug"), onPress -> {
             this.openLink(this.selectedModData.getIssueTracker());
         }));
-        this.issueButton.visible = false;
+        this.issueButton.setVisible(false);
         this.descriptionList = new StringList(contentWidth + padding * 2, 50, contentLeft - padding, 130);
-        this.descriptionList.visible = false;
+        this.descriptionList.setVisible(false);
         this.addWidget(this.descriptionList);
 
         DropdownMenu menu = DropdownMenu.builder(this)
@@ -279,28 +278,35 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick)
+    public void extractBackground(GuiGraphicsExtractor extractor)
     {
-        super.extractBackground(extractor, mouseX, mouseY, partialTick);
-        this.extractModList(extractor, mouseX, mouseY, partialTick);
-        this.extractModInfo(extractor, mouseX, mouseY, partialTick);
+        super.extractBackground(extractor);
+        this.extractModList(extractor);
+        this.extractModInfo(extractor);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTicks)
+    public void extractRenderState(GuiGraphicsExtractor extractor)
     {
         boolean inMenu = this.menu != null;
-        super.extractRenderState(extractor, inMenu ? -1000 : mouseX, inMenu ? -1000 : mouseY, partialTicks);
+        if(inMenu)
+        {
+            extractor.extractWithoutMouse(() -> super.extractRenderState(extractor));
+        }
+        else
+        {
+            super.extractRenderState(extractor);
+        }
 
         if(OPTION_QUERY.getValue().startsWith("@"))
         {
             int iconX = this.searchTextField.getX() + this.searchTextField.getWidth() - 15;
             int iconY = this.searchTextField.getY() + (this.searchTextField.getHeight() - 10) / 2;
-            extractor.blit(RenderPipelines.GUI_TEXTURED, CatalogueIconButton.TEXTURE, iconX, iconY, 20, 10, 10, 10, 64, 64);
+            extractor.blit(GuiPipeline.TEXTURED, CatalogueIconButton.TEXTURE, iconX, iconY, 20, 10, 10, 10, 64, 64);
 
-            if(this.menu == null && ClientHelper.isMouseWithin(iconX, iconY, 10, 10, mouseX, mouseY))
+            if(this.menu == null && ClientHelper.isMouseWithin(iconX, iconY, 10, 10, extractor.mouseX(), extractor.mouseY()))
             {
-                extractor.setTooltipForNextFrame(Component.translatable("catalogue.gui.advanced_search.info"), mouseX, mouseY);
+                extractor.setTooltipForNextFrame(Component.translatable("catalogue.gui.advanced_search.info"), extractor.mouseX(), extractor.mouseY());
             }
         }
 
@@ -309,28 +315,28 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
         ImageInfo bannerInfo = BANNER_CACHE.get(Constants.MOD_ID);
         if(bannerInfo != null)
         {
-            extractor.blit(RenderPipelines.GUI_TEXTURED, bannerInfo.resource(), 10, 9, 0, 0, 10, 10, bannerInfo.width(), bannerInfo.height(), bannerInfo.width(), bannerInfo.height());
+            extractor.blit(GuiPipeline.TEXTURED, bannerInfo.resource(), 10, 9, 0, 0, 10, 10, bannerInfo.width(), bannerInfo.height(), bannerInfo.width(), bannerInfo.height());
         }
 
         if(this.menu != null)
         {
-            this.menu.extractRenderState(extractor, mouseX, mouseY, partialTicks);
+            this.menu.extractRenderState(extractor);
         }
         else
         {
-            if(ClientHelper.isMouseWithin(10, 9, 10, 10, mouseX, mouseY))
+            if(ClientHelper.isMouseWithin(10, 9, 10, 10, extractor.mouseX(), extractor.mouseY()))
             {
-                this.setTooltip(extractor, Component.translatable("catalogue.gui.info"), mouseX, mouseY + 10);
+                this.setTooltip(extractor, Component.translatable("catalogue.gui.info"), extractor.mouseX(), extractor.mouseY() + 10);
             }
 
-            if(this.optionsButton.isMouseOver(mouseX, mouseY))
+            if(this.optionsButton.isMouseOver(extractor.mouseX(), extractor.mouseY()))
             {
-                this.setTooltip(extractor, Component.translatable("catalogue.gui.options"), mouseX, mouseY + 10);
+                this.setTooltip(extractor, Component.translatable("catalogue.gui.options"), extractor.mouseX(), extractor.mouseY() + 10);
             }
 
-            if(this.modFolderButton.isMouseOver(mouseX, mouseY))
+            if(this.modFolderButton.isMouseOver(extractor.mouseX(), extractor.mouseY()))
             {
-                this.setTooltip(extractor, Component.translatable("catalogue.gui.open_mods_folder"), mouseX, mouseY);
+                this.setTooltip(extractor, Component.translatable("catalogue.gui.open_mods_folder"), extractor.mouseX(), extractor.mouseY());
             }
         }
     }
@@ -417,14 +423,11 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
      * Draws everything considered left of the screen; title, search bar and mod list.
      *
      * @param extractor     the current GuiGraphics instance
-     * @param mouseX       the current mouse x position
-     * @param mouseY       the current mouse y position
-     * @param partialTicks the partial ticks
      */
-    private void extractModList(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTicks)
+    private void extractModList(GuiGraphicsExtractor extractor)
     {
-        this.modList.extractRenderState(extractor, mouseX, mouseY, partialTicks);
-        this.searchTextField.extractRenderState(extractor, mouseX, mouseY, partialTicks);
+        this.modList.extractRenderState(extractor);
+        this.searchTextField.extractRenderState(extractor);
 
         Component modsLabel = ClientServices.COMPONENT.createTitle().withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.WHITE);
         Component countLabel = Component.literal("(" + CACHED_MODS.size() + ")").withStyle(ChatFormatting.GRAY);
@@ -434,14 +437,14 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
         extractor.text(this.font, title, titleLeft, 10, 0xFFFFFFFF);
 
         int countLabelWidth = this.font.width(countLabel);
-        if(ClientHelper.isMouseWithin(titleLeft + titleWidth - countLabelWidth, 10, countLabelWidth, this.font.lineHeight, mouseX, mouseY))
+        if(ClientHelper.isMouseWithin(titleLeft + titleWidth - countLabelWidth, 10, countLabelWidth, this.font.lineHeight, extractor.mouseX(), extractor.mouseY()))
         {
             Pair<Integer, Integer> counts = COUNTS.get();
             List<FormattedCharSequence> lines = List.of(
                 Component.translatable("catalogue.gui.mod_count", counts.getLeft()).getVisualOrderText(),
                 Component.translatable("catalogue.gui.library_count", counts.getRight()).getVisualOrderText()
             );
-            extractor.setTooltipForNextFrame(lines, mouseX, mouseY + 10);
+            extractor.setTooltipForNextFrame(lines, extractor.mouseX(), extractor.mouseY() + 10);
         }
     }
 
@@ -449,16 +452,13 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
      * Draws everything considered right of the screen; logo, mod title, description and more.
      *
      * @param extractor     the current GuiGraphics instance
-     * @param mouseX       the current mouse x position
-     * @param mouseY       the current mouse y position
-     * @param partialTicks the partial ticks
      */
-    private void extractModInfo(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTicks)
+    private void extractModInfo(GuiGraphicsExtractor extractor)
     {
         int listRight = this.modList.getRight();
         extractor.verticalLine(listRight + 11, -1, this.height, 0xFF707070);
         extractor.fill(listRight + 12, 0, this.width, this.height, 0x66000000);
-        this.descriptionList.extractRenderState(extractor, mouseX, mouseY, partialTicks);
+        this.descriptionList.extractRenderState(extractor);
 
         int contentLeft = listRight + 12 + 10;
         int contentWidth = this.width - contentLeft - 10;
@@ -483,7 +483,7 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
             extractor.text(this.font, modId, contentLeft + contentWidth - modIdWidth, 92, 0xFFFFFFFF);
 
             // Draw version
-            this.drawStringWithLabel(extractor, "catalogue.gui.version", this.selectedModData.getVersion().toString(), contentLeft, 92, contentWidth, mouseX, mouseY, ChatFormatting.GRAY, ChatFormatting.WHITE);
+            this.drawStringWithLabel(extractor, "catalogue.gui.version", this.selectedModData.getVersion().toString(), contentLeft, 92, contentWidth, extractor.mouseX(), extractor.mouseY(), ChatFormatting.GRAY, ChatFormatting.WHITE);
 
             // Draws an icon if there is an update for the mod
             IModData.Update update = this.selectedModData.getUpdate();
@@ -492,10 +492,10 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
                 Component version = ClientServices.COMPONENT.createVersion(this.selectedModData.getVersion());
                 int versionWidth = this.font.width(version);
                 this.selectedModData.drawUpdateIcon(extractor, update, contentLeft + versionWidth + 5, 92);
-                if(ClientHelper.isMouseWithin(contentLeft + versionWidth + 5, 92, 8, 8, mouseX, mouseY))
+                if(ClientHelper.isMouseWithin(contentLeft + versionWidth + 5, 92, 8, 8, extractor.mouseX(), extractor.mouseY()))
                 {
                     Component message = ClientServices.COMPONENT.createFormatted("catalogue.gui.update_available", update.url());
-                    this.setTooltip(extractor, message, mouseX, mouseY);
+                    this.setTooltip(extractor, message, extractor.mouseX(), extractor.mouseY());
                 }
             }
 
@@ -508,7 +508,7 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
             String license = this.selectedModData.getLicense();
             if(!license.isBlank())
             {
-                this.drawStringWithLabel(extractor, "catalogue.gui.licenses", license, contentLeft, labelOffset, contentWidth, mouseX, mouseY, ChatFormatting.GRAY, ChatFormatting.WHITE);
+                this.drawStringWithLabel(extractor, "catalogue.gui.licenses", license, contentLeft, labelOffset, contentWidth, extractor.mouseX(), extractor.mouseY(), ChatFormatting.GRAY, ChatFormatting.WHITE);
                 labelOffset -= 15;
             }
 
@@ -516,7 +516,7 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
             String credits = this.selectedModData.getCredits();
             if(credits != null && !credits.isBlank())
             {
-                this.drawStringWithLabel(extractor, ClientServices.COMPONENT.getCreditsKey(), credits, contentLeft, labelOffset, contentWidth, mouseX, mouseY, ChatFormatting.GRAY, ChatFormatting.WHITE);
+                this.drawStringWithLabel(extractor, ClientServices.COMPONENT.getCreditsKey(), credits, contentLeft, labelOffset, contentWidth, extractor.mouseX(), extractor.mouseY(), ChatFormatting.GRAY, ChatFormatting.WHITE);
                 labelOffset -= 15;
             }
 
@@ -524,7 +524,7 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
             String authors = this.selectedModData.getAuthors();
             if(authors != null && !authors.isBlank())
             {
-                this.drawStringWithLabel(extractor, "catalogue.gui.authors", authors, contentLeft, labelOffset, contentWidth, mouseX, mouseY, ChatFormatting.GRAY, ChatFormatting.WHITE);
+                this.drawStringWithLabel(extractor, "catalogue.gui.authors", authors, contentLeft, labelOffset, contentWidth, extractor.mouseX(), extractor.mouseY(), ChatFormatting.GRAY, ChatFormatting.WHITE);
             }
         }
         else
@@ -632,9 +632,9 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
         this.selectedModData = data;
         this.loadAndCacheLogo(data);
         this.reloadBackground(data);
-        this.configButton.visible = true;
-        this.websiteButton.visible = true;
-        this.issueButton.visible = true;
+        this.configButton.setVisible(true);
+        this.websiteButton.setVisible(true);
+        this.issueButton.setVisible(true);
         this.configButton.active = data.hasConfig();
         this.websiteButton.active = data.getHomepage() != null;
         this.issueButton.active = data.getIssueTracker() != null;
@@ -679,9 +679,9 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
 
         Identifier textureRef = cachedBackground != null ? cachedBackground.resource() : MISSING_BACKGROUND;
         GuiRenderState state = ClientServices.PLATFORM.getGuiRenderState(extractor);
-        GpuTextureView gpuTexture = this.minecraft.getTextureManager().getTexture(textureRef).getTextureView();
+        GpuTextureView gpuTexture = this.minecraft.getTextureManager().getTexture(textureRef).textureView();
         BlitRenderState blit = new BlitRenderState(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 TextureSetup.singleTexture(gpuTexture, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)),
                 new Matrix3x2f(extractor.pose()),
                 contentLeft, contentTop, contentLeft + contentWidth, contentTop + 128, 0, 1, 0, 1,
@@ -716,7 +716,7 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
                 y += 8;
             }
 
-            extractor.blit(RenderPipelines.GUI_TEXTURED, info.resource(), x, y, 0, 0, displayWidth, displayHeight, info.width(), info.height(), info.width(), info.height());
+            extractor.blit(GuiPipeline.TEXTURED, info.resource(), x, y, 0, 0, displayWidth, displayHeight, info.width(), info.height(), info.width(), info.height());
         }
     }
 
@@ -892,9 +892,9 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
         }
 
         @Override
-        public void extractWidgetRenderState(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTicks)
+        public void extractWidgetRenderState(GuiGraphicsExtractor extractor)
         {
-            super.extractWidgetRenderState(extractor, mouseX, mouseY, partialTicks);
+            super.extractWidgetRenderState(extractor);
 
             if(this.children().isEmpty())
             {
@@ -921,7 +921,7 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
             {
                 CatalogueModListScreen.this.setSelectedModData(this.getSelected().data);
                 SoundManager handler = Minecraft.getInstance().getSoundManager();
-                handler.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                handler.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F, 1.0F));
                 return true;
             }
             return super.keyPressed(event);
@@ -1017,11 +1017,11 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor extractor, int mouseX, int mouseY, boolean hovered, float partialTicks)
+        public void extractContent(GuiGraphicsExtractor extractor, boolean hovered)
         {
             // Draws mod name and version
             boolean inOptionsMenu = CatalogueModListScreen.this.menu != null;
-            boolean drawFavouriteIcon = !inOptionsMenu && !this.list.shouldHideFavourites() && ClientHelper.isMouseWithin(this.getX() + this.getWidth() - this.getHeight() - 4, this.getY(), this.getHeight() + 4, this.getHeight(), mouseX, mouseY) || FAVOURITES.has(this.data.getModId());
+            boolean drawFavouriteIcon = !inOptionsMenu && !this.list.shouldHideFavourites() && ClientHelper.isMouseWithin(this.getX() + this.getWidth() - this.getHeight() - 4, this.getY(), this.getHeight() + 4, this.getHeight(), extractor.mouseX(), extractor.mouseY()) || FAVOURITES.has(this.data.getModId());
             int startOffset = this.hasIcon() ? 24 : 5;
             extractor.text(CatalogueModListScreen.this.font, this.getFormattedModName(drawFavouriteIcon), this.getX() + startOffset, this.getY() + 4, 0xFFFFFFFF);
             extractor.text(CatalogueModListScreen.this.font, Component.literal(this.data.getVersion()).withStyle(ChatFormatting.GRAY), this.getX() + startOffset, this.getY() + 14, 0xFFFFFFFF);
@@ -1031,11 +1031,11 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
 
             if(IMAGE_ICON_CACHE.get(this.data.getModId()) == MISSING_ICON_INFO)
             {
-                if(ClientHelper.isMouseWithin(this.getX() + 4, this.getY() + 5, 16, 16, mouseX, mouseY))
+                if(ClientHelper.isMouseWithin(this.getX() + 4, this.getY() + 5, 16, 16, extractor.mouseX(), extractor.mouseY()))
                 {
                     List<FormattedCharSequence> lines = new ArrayList<>(getFont().split(MISSING_BRANDING_DESC, 150));
                     lines.addFirst(MISSING_BRANDING_LABEL.getVisualOrderText());
-                    extractor.setTooltipForNextFrame(lines, mouseX, mouseY);
+                    extractor.setTooltipForNextFrame(lines, extractor.mouseX(), extractor.mouseY());
                 }
             }
 
@@ -1051,13 +1051,13 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
             {
                 this.button.setX(this.getX() + this.getWidth() - this.button.getWidth() - 8);
                 this.button.setY(this.getY() + (this.getHeight() - this.button.getHeight()) / 2 - 1);
-                this.button.extractRenderState(extractor, mouseX, mouseY, partialTicks);
-                if(!inOptionsMenu && this.button.isMouseOver(mouseX, mouseY))
+                this.button.extractRenderState(extractor);
+                if(!inOptionsMenu && this.button.isMouseOver(extractor.mouseX(), extractor.mouseY()))
                 {
                     Component label = !FAVOURITES.has(this.data.getModId()) ?
                             Component.translatable("catalogue.gui.favourite") :
                             Component.translatable("catalogue.gui.remove_favourite");
-                    CatalogueModListScreen.this.setTooltip(extractor, label, mouseX, mouseY);
+                    CatalogueModListScreen.this.setTooltip(extractor, label, extractor.mouseX(), extractor.mouseY());
                 }
             }
         }
@@ -1068,7 +1068,7 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
             ImageInfo iconInfo = IMAGE_ICON_CACHE.get(this.data.getModId());
             if(iconInfo != null)
             {
-                extractor.blit(RenderPipelines.GUI_TEXTURED, iconInfo.resource(), left + 4, top + 5, 0, 0, 16, 16, iconInfo.width(), iconInfo.height(), iconInfo.width(), iconInfo.height());
+                extractor.blit(GuiPipeline.TEXTURED, iconInfo.resource(), left + 4, top + 5, 0, 0, 16, 16, iconInfo.width(), iconInfo.height(), iconInfo.width(), iconInfo.height());
             }
         }
 
@@ -1168,10 +1168,10 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
             }
 
             @Override
-            protected void extractContents(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick)
+            protected void extractContents(GuiGraphicsExtractor extractor)
             {
                 int textureU = FAVOURITES.has(this.modId) ? 10 : 0;
-                extractor.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, this.getX(), this.getY(), textureU, 10, 10, 10, 64, 64);
+                extractor.blit(GuiPipeline.TEXTURED, TEXTURE, this.getX(), this.getY(), textureU, 10, 10, 10, 64, 64);
             }
 
             @Override
@@ -1211,7 +1211,7 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
                 return;
             }
             CatalogueModListScreen.this.font.getSplitter().splitLines(data.getDescription().trim(), this.getRowWidth(), Style.EMPTY).forEach(text -> {
-                this.addEntry(new StringEntry(text.getString().replace("\n", "").replace("\r", "").trim()));
+                this.addEntry(new StringEntry(text.getString(256).replace("\n", "").replace("\r", "").trim()));
             });
         }
 
@@ -1246,10 +1246,10 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
         }
 
         @Override
-        public void extractWidgetRenderState(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTicks)
+        public void extractWidgetRenderState(GuiGraphicsExtractor extractor)
         {
             extractor.enableScissor(this.getX(), this.getY(), this.getRight(), this.getBottom());
-            super.extractWidgetRenderState(extractor, mouseX, mouseY, partialTicks);
+            super.extractWidgetRenderState(extractor);
             extractor.disableScissor();
         }
 
@@ -1282,7 +1282,7 @@ public class CatalogueModListScreen extends Screen implements DropdownMenuHandle
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor extractor, int mouseX, int mouseY, boolean hovered, float partialTicks)
+        public void extractContent(GuiGraphicsExtractor extractor, boolean hovered)
         {
             extractor.text(CatalogueModListScreen.this.font, this.line, this.getX(), this.getY(), 0xFFFFFFFF);
         }
